@@ -989,8 +989,12 @@ camera.setAttribute("webkit-playsinline", "");
 
 /* Front camera first; the later tries only run if a device rejects the
    constraints themselves (never after a permission or hardware error). */
+/* The front camera at its own wide setting. Phones turn the frame upright
+   themselves; asking for a tall 720x1280 frame instead makes them crop a
+   narrow strip of the sensor, which looks zoomed in. resizeMode "none"
+   keeps Chrome from cropping and scaling the picture. */
 const CAMERA_TRIES = [
-  { video: { facingMode: "user", width: { ideal: 720 }, height: { ideal: 1280 } }, audio: false },
+  { video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, resizeMode: "none" }, audio: false },
   { video: { facingMode: "user" }, audio: false },
   { video: true, audio: false }
 ];
