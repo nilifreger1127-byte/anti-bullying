@@ -93,12 +93,26 @@ video {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: cover;              /* box sized by fitVideo(): always full screen */
   transform: scaleX(-1);          /* mirror mode */
   display: none;
 }
 
 .poster.cam video { display: block; }
+
+/* the blurred continuation of the camera picture, behind the video */
+.camera-back {
+  position: absolute;
+  left: 0;
+  top: calc(-1 * var(--bleed, 0px));
+  width: 100%;
+  height: calc(100% + 2 * var(--bleed, 0px));
+  transform: scaleX(-1);
+  display: none;
+  visibility: hidden;
+}
+
+.poster.cam .camera-back { display: block; }
 
 .overlay {
   position: absolute;
@@ -211,8 +225,15 @@ h1 .l2 { color: var(--red); display: block; }
 /* ---------- rays (open on the player card) ---------- */
 
 .rays {
+  /* a square wider than the diagonal of the tallest phone: whatever way it
+     is turned, the rays run past every edge of the screen */
   position: absolute;
-  inset: -20%;
+  left: 50%;
+  top: 50%;
+  right: auto;
+  width: 260cqw;
+  height: 260cqw;
+  margin: -130cqw 0 0 -130cqw;
   z-index: 2;
   opacity: 0;
   pointer-events: none;
@@ -224,8 +245,8 @@ h1 .l2 { color: var(--red); display: block; }
     rgba(255,23,68,.58) 15deg 21deg,
     transparent 21deg 30deg
   );
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 20%, #000 44%);
-  mask-image: radial-gradient(circle at 50% 50%, transparent 0 20%, #000 44%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 28cqw, #000 62cqw);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0 28cqw, #000 62cqw);
   animation: spin 50s linear infinite;
 }
 
@@ -243,6 +264,8 @@ h1 .l2 { color: var(--red); display: block; }
   z-index: 4;
   pointer-events: none;
 }
+
+.phrase.bad { z-index: 5; }        /* above the hint and the good phrases it passes */
 
 .phrase {
   position: absolute;
@@ -264,7 +287,8 @@ h1 .l2 { color: var(--red); display: block; }
 /* the hurtful phrase: red, it can be grabbed and flung */
 .phrase.bad {
   color: var(--red);
-  font-size: 7cqw;
+  font-size: 6.6cqw;
+  white-space: pre-line;
   pointer-events: auto;
   cursor: grab;
   filter: drop-shadow(0 0 .9cqw rgba(8,11,53,.95)) drop-shadow(0 0 .3cqw rgba(8,11,53,.9));
@@ -280,10 +304,11 @@ h1 .l2 { color: var(--red); display: block; }
   font-weight: 900;
   line-height: 1.02;
   color: var(--white);
-  font-size: 7.4cqw;
+  font-size: 5.6cqw;
+  transition: opacity .25s;
   white-space: pre-line;
   pointer-events: none;
-  filter: drop-shadow(0 0 7px rgba(131,217,237,.55)) drop-shadow(0 0 2px rgba(8,11,53,.8));
+  filter: drop-shadow(0 0 .3cqw rgba(8,11,53,.95)) drop-shadow(0 0 1cqw rgba(8,11,53,.75));
 }
 
 /* ---------- hint, feedback, particles, confetti ---------- */
@@ -468,7 +493,7 @@ h1 .l2 { color: var(--red); display: block; }
 
 @keyframes fall {
   from { transform: translate(0, -6cqw) rotate(0deg); }
-  to { transform: translate(var(--sway), 185cqw) rotate(var(--spin)); }
+  to { transform: translate(var(--sway), calc(185cqw + 2 * var(--bleed, 0px))) rotate(var(--spin)); }
 }
 
 /* ---------- HUD ---------- */
@@ -588,14 +613,15 @@ h1 .l2 { color: var(--red); display: block; }
 .screen.end {
   justify-content: space-between;
   padding: 4% 6% 4%;
+  /* light: the dark overlay already lies under the rays, so they show to the edges */
   background: linear-gradient(
     to bottom,
-    rgba(8,11,53,.94) 0%,
-    rgba(8,11,53,.6) 20%,
+    rgba(8,11,53,.35) 0%,
+    rgba(8,11,53,.25) 20%,
     transparent 31%,
     transparent 72%,
-    rgba(8,11,53,.9) 85%,
-    #080B35 100%
+    rgba(8,11,53,.4) 85%,
+    rgba(8,11,53,.4) 100%
   );
   pointer-events: none;
 }
@@ -688,6 +714,11 @@ h1 .l2 { color: var(--red); display: block; }
 
 .help-link:hover, .help-link:focus-visible { color: #FF1744; }
 
+/* small words stay readable over the rays */
+.end-sub, .save-note, .help-link, .end-score, .screen.end .brand {
+  text-shadow: 0 0 1cqw #080B35, 0 0 .5cqw #080B35, 0 0 2cqw #080B35;
+}
+
 .card-frame {
   position: absolute;
   inset: 1.6%;
@@ -714,6 +745,24 @@ h1 .l2 { color: var(--red); display: block; }
   .confetti { display: none; }
 }
 
+/* ---------- phones taller than 9:16 ----------
+   The layout keeps its 9:16 proportions; the camera and every full-screen
+   layer continue above and below it, up to the real edges of the screen. */
+@media (max-aspect-ratio: 9/16) {
+  html, body { background: #080B35; overflow: hidden; }   /* both: the body itself clips at the screen edges */
+  .poster { --bleed: max(0px, (100dvh - 177.778vw) / 2); overflow: visible; }
+  .overlay, .flash, .confetti, .screen {
+    top: calc(-1 * var(--bleed));
+    bottom: calc(-1 * var(--bleed));
+  }
+  .screen.end { padding-top: calc(4% + var(--bleed)); padding-bottom: calc(4% + var(--bleed)); }
+  .card-frame {
+    top: calc(1.6% - var(--bleed));
+    bottom: auto;
+    height: calc(96.8% + 2 * var(--bleed));
+  }
+}
+
 </style>
 </head>
 <body>
@@ -721,6 +770,7 @@ h1 .l2 { color: var(--red); display: block; }
 
 <main class="poster" id="poster">
 
+  <canvas class="camera-back" id="cameraBack" aria-hidden="true"></canvas>
   <video id="camera" autoplay playsinline muted></video>
 
   <div class="overlay"></div>
@@ -879,28 +929,29 @@ h1 .l2 { color: var(--red); display: block; }
    ===================================================================== */
 
 /* ---------- data: the seven phrases ---------------------------------
-   bad   = the hurtful phrase that flies at the face
+   bad   = the hurtful phrase that comes near the face
    good  = what it turns into once it is flung away (two lines)
-   from  = the side it comes in from
-   off   = where it hovers, relative to the face (poster-width units)
-   final = where the good phrase rests, as % of the poster (x, y)
+   from  = the edge it comes in from
+   side  = the side of the face where the hurtful phrase stops, and where
+           the good phrase then stays, next to the edge of the screen
+   y     = its height, as % of the poster
    rot   = tilt in degrees */
 
 const PHRASES = [
   { bad: "לא רוצים לשחק איתך", good: "אתה חלק",
-    from: "left",  off: [-0.035, -0.06], final: [74.5, 24.6], rot: -3.4 },
-  { bad: "יושב לבד בהפסקה",   good: "תמיד יש\nלך מקום",
-    from: "right", off: [0.035, -0.02],  final: [25.5, 29.2], rot: 3.4 },
-  { bad: "נבחר אחרון לקבוצה",  good: "מגיע לך\nלהרגיש שייך",
-    from: "left",  off: [-0.035, 0.03],  final: [74.5, 33.9], rot: -2.9 },
+    from: "right", side: "right", y: 27.5, rot: -3.4 },
+  { bad: "יושב לבד בהפסקה", good: "תמיד יש\nלך מקום",
+    from: "left", side: "left", y: 32.5, rot: 3.4 },
+  { bad: "נבחר אחרון לקבוצה", good: "מגיע לך\nלהרגיש שייך",
+    from: "right", side: "right", y: 37.5, rot: -2.9 },
   { bad: "אין לך עם מי להיות", good: "אתה לא צריך\nלעבור את זה לבד",
-    from: "right", off: [0.035, 0.05],   final: [25.5, 41.9], rot: 3.4 },
-  { bad: "אף אחד לא שם לב",   good: "רואים אותך\nואיכפת ממך",
-    from: "left",  off: [-0.035, -0.03], final: [74.5, 45.3], rot: -4 },
-  { bad: "מרגיש שקוף בכיתה",   good: "הקול שלך\nחשוב ורצוי",
-    from: "right", off: [0.035, 0.0],    final: [25.5, 54.6], rot: 2.9 },
-  { bad: "מרגיש חסר ביטחון",   good: "אתה שווה\nבדיוק כפי שאתה",
-    from: "top",   off: [0, -0.04],     final: [74.5, 56.7], rot: -1.7 }
+    from: "left", side: "left", y: 42.5, rot: 3.4 },
+  { bad: "אף אחד לא שם לב", good: "רואים אותך\nואיכפת ממך",
+    from: "right", side: "right", y: 47.5, rot: -4 },
+  { bad: "מרגיש שקוף בכיתה", good: "הקול שלך\nחשוב ורצוי",
+    from: "left", side: "left", y: 52.5, rot: 2.9 },
+  { bad: "מרגיש חסר ביטחון", good: "אתה שווה\nבדיוק כפי שאתה",
+    from: "right", side: "right", y: 57.5, rot: -1.7 }
 ];
 
 const POINTS_PER_PHRASE = 100;
@@ -987,19 +1038,150 @@ camera.playsInline = true;
 camera.setAttribute("playsinline", "");
 camera.setAttribute("webkit-playsinline", "");
 
+/* keep the camera box fitted whenever the picture or the screen changes size */
+camera.addEventListener("loadedmetadata", fitVideo);
+camera.addEventListener("resize", fitVideo);
+window.addEventListener("resize", fitVideo);
+
 /* Front camera first; the later tries only run if a device rejects the
    constraints themselves (never after a permission or hardware error). */
-/* The front camera at its own wide setting. Phones turn the frame upright
-   themselves; asking for a tall 720x1280 frame instead makes them crop a
-   narrow strip of the sensor, which looks zoomed in. resizeMode "none"
-   keeps Chrome from cropping and scaling the picture. */
+/* The front camera with no size asked for: a requested size makes phones
+   crop a small part of the sensor, which looks zoomed in. */
 const CAMERA_TRIES = [
-  { video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, resizeMode: "none" }, audio: false },
   { video: { facingMode: "user" }, audio: false },
   { video: true, audio: false }
 ];
 
 const RETRY_WITH_NEXT = ["OverconstrainedError", "ConstraintNotSatisfiedError", "TypeError", "NotFoundError", "DevicesNotFoundError"];
+
+/* On a phone the picture is drawn a little smaller than "cover", so the face
+   takes less of the screen. What is missing above and below is filled by a
+   soft, blurred continuation of the same picture. 1 = plain cover. */
+const PHONE_ZOOM = 0.78;
+
+function pictureZoom() {
+  return window.matchMedia("(pointer: coarse) and (orientation: portrait)").matches ? PHONE_ZOOM : 1;
+}
+
+/* The picture always reaches both sides; it is never narrower than the screen. */
+function videoScale(pw, ph, vw, vh) {
+  return Math.max(Math.max(pw / vw, ph / vh) * pictureZoom(), pw / vw);
+}
+
+const FEATHER = 0.1;             /* soft top and bottom edge, part of the picture height */
+
+/* the continuation: the picture with its reflection above and below it, very small */
+const cameraBack = document.getElementById("cameraBack");
+
+function paintBack() {
+  if (!stream || !camera.videoWidth || camera.readyState < 2 || document.hidden) return;
+  const vw = camera.videoWidth, vh = camera.videoHeight;
+  const pw = poster.clientWidth, ph = poster.clientHeight + 2 * bleed();
+  const k = videoScale(pw, ph, vw, vh);
+  if (vh * k >= ph - 1) return;                      /* the picture covers everything */
+
+  const w = 36, h = Math.round(w * ph / pw), f = w / pw;
+  if (cameraBack.width !== w || cameraBack.height !== h) { cameraBack.width = w; cameraBack.height = h; }
+
+  const c = cameraBack.getContext("2d");
+  const dw = vw * k * f, dh = vh * k * f, x = (w - dw) / 2, y = (h - dh) / 2;
+  c.drawImage(camera, x, y, dw, dh);
+  [y, y + dh].forEach(edge => {
+    c.save();
+    c.translate(0, 2 * edge);
+    c.scale(1, -1);
+    c.beginPath();
+    if (edge === y) c.rect(0, y, w, y + 1); else c.rect(0, y, w, dh);
+    c.clip();
+    c.drawImage(camera, x, y, dw, dh);
+    c.restore();
+  });
+}
+
+setInterval(paintBack, 90);
+
+/* the saved card: the same picture, continuation and soft edges */
+function drawCameraOnCard(ctx, W, H) {
+  const vw = camera.videoWidth, vh = camera.videoHeight;
+  const full = H + 2 * bleed() * W / poster.clientWidth;      /* the whole screen, in card pixels */
+  const k = videoScale(W, full, vw, vh);
+  const dw = vw * k, dh = vh * k;
+
+  ctx.save();
+  ctx.translate(W, 0);
+  ctx.scale(-1, 1);
+
+  if (dh >= full - 1) {
+    ctx.drawImage(camera, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  } else {
+    paintBack();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(cameraBack, 0, (H - full) / 2, W, full);
+
+    const soft = document.createElement("canvas");
+    soft.width = W;
+    soft.height = Math.round(dh);
+    const sc = soft.getContext("2d");
+    sc.drawImage(camera, (W - dw) / 2, 0, dw, dh);
+    const edge = sc.createLinearGradient(0, 0, 0, dh);
+    edge.addColorStop(0, "rgba(0,0,0,0)");
+    edge.addColorStop(FEATHER, "#000");
+    edge.addColorStop(1 - FEATHER, "#000");
+    edge.addColorStop(1, "rgba(0,0,0,0)");
+    sc.globalCompositeOperation = "destination-in";
+    sc.fillStyle = edge;
+    sc.fillRect(0, 0, W, dh);
+    ctx.drawImage(soft, 0, (H - dh) / 2);
+  }
+
+  ctx.restore();
+}
+
+/* On a phone taller than 9:16: how far the screen goes on above the poster
+   (and the same below it), in px. 0 on a computer. */
+function bleed() {
+  if (!window.matchMedia("(max-aspect-ratio: 9/16)").matches) return 0;
+  return Math.max(0, (document.body.clientHeight - poster.clientHeight) / 2);
+}
+
+/* Size and centre the video element with the same scale. */
+function fitVideo() {
+  const vw = camera.videoWidth, vh = camera.videoHeight;
+  if (!vw || !vh) return;
+  const pw = poster.clientWidth, ph = poster.clientHeight;
+  const key = vw + "x" + vh + "@" + pw + "x" + ph + "+" + bleed();
+  if (key === fitVideo.key) return;
+  fitVideo.key = key;
+
+  const k = videoScale(pw, ph + 2 * bleed(), vw, vh);
+  const dw = vw * k, dh = vh * k;
+  camera.style.width = dw + "px";
+  camera.style.height = dh + "px";
+  camera.style.left = (pw - dw) / 2 + "px";
+  camera.style.top = (ph - dh) / 2 + "px";
+  camera.style.right = "auto";      /* right-to-left page: left/top must win */
+  camera.style.bottom = "auto";
+
+  const small = dh < ph + 2 * bleed() - 1;
+  const mask = small
+    ? `linear-gradient(to bottom, transparent 0%, #000 ${FEATHER * 100}%, #000 ${100 - FEATHER * 100}%, transparent 100%)`
+    : "none";
+  camera.style.webkitMaskImage = mask;
+  camera.style.maskImage = mask;
+  cameraBack.style.visibility = small ? "visible" : "hidden";
+}
+
+/* Some phones open the front camera zoomed in; set it to its widest. */
+async function widestZoom(media) {
+  try {
+    const track = media.getVideoTracks()[0];
+    const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+    if (caps && caps.zoom && typeof caps.zoom.min === "number") {
+      await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] });
+    }
+  } catch (error) { /* zoom cannot be set here: keep the camera as it is */ }
+}
 
 /* Must be called from a click: browsers only show the permission prompt
    (and iOS Safari only starts the stream) after a user gesture. */
@@ -1018,6 +1200,7 @@ async function openCamera() {
   for (const constraints of CAMERA_TRIES) {
     try {
       result = await navigator.mediaDevices.getUserMedia(constraints);
+      await widestZoom(result);
       break;
     } catch (error) {
       lastError = error;
@@ -1235,12 +1418,12 @@ function prepareTracker() {
   })();
 }
 
-/* The video is cover-fitted and mirrored (see the CSS): same maths here.
+/* The video is fitted by videoScale() and mirrored (see the CSS): same maths here.
    Returns poster-width units. */
 function videoToPoster(p) {
   const vw = camera.videoWidth, vh = camera.videoHeight;
   const pw = poster.clientWidth, ph = poster.clientHeight;
-  const k = Math.max(pw / vw, ph / vh);
+  const k = videoScale(pw, ph + 2 * bleed(), vw, vh);
   const ox = (pw - vw * k) / 2, oy = (ph - vh * k) / 2;
 
   return { x: (pw - (ox + p.x * vw * k)) / pw, y: (oy + p.y * vh * k) / pw };
@@ -1356,16 +1539,44 @@ function startGame() {
 
 /* ---------- phrase construction ---------- */
 
+/* How fast a phrase comes in: poster widths per 60 fps frame. */
+const APPROACH_SPEED = 0.0036;
+
+/* Then it circles the face until it is flung. It never crosses the middle. */
+const LAP_SECONDS = 7;
+const ORBIT_X = 0.36, ORBIT_Y = 0.36;      /* the ellipse, in poster widths */
+const ORBIT_TOP = 0.48, ORBIT_BOTTOM = 1.13;     /* between the title and the score */
+const EDGE = 0.045;              /* the free space between the words and the edge */
+
 function spawnPoint(def) {
-  if (def.from === "left") return [-0.45, face.y - 0.08];
-  if (def.from === "right") return [1.45, face.y - 0.08];
-  return [0.5, -0.25];
+  const y = def.y / 100 * PH;
+  if (def.from === "left") return [-0.22, y];
+  if (def.from === "right") return [1.22, y];
+  return [def.side === "left" ? 0.3 : 0.7, -0.25];
+}
+
+/* a phrase in two lines, broken at the space nearest its middle */
+function twoLines(text) {
+  const mid = text.length / 2;
+  let cut = -1;
+  for (let i = 0; i < text.length; i++) {
+    if (text[i] === " " && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
+  }
+  return cut < 0 ? text : text.slice(0, cut) + "\n" + text.slice(cut + 1);
+}
+
+/* Where a phrase rests: beside the face, its outer edge near the screen edge. */
+function restPoint(p) {
+  const u = unit();
+  const pad = parseFloat(getComputedStyle(p.el).paddingLeft) || 0;
+  const half = (p.el.offsetWidth / 2 - pad) / u;
+  return [p.def.side === "left" ? EDGE + half : 1 - EDGE - half, p.def.y / 100 * PH];
 }
 
 function buildPhrase(def) {
   const el = document.createElement("div");
   el.className = "phrase bad";
-  el.textContent = def.bad;               /* text only, never HTML */
+  el.textContent = twoLines(def.bad);               /* text only, never HTML */
   el.tabIndex = -1;
   el.setAttribute("role", "button");
   el.setAttribute("aria-label", def.bad + ". גררו והעיפו אל מחוץ למסך");
@@ -1384,11 +1595,15 @@ function buildPhrase(def) {
   return p;
 }
 
-/* the phrase on its way: it comes in from its side and hovers at the face */
+/* the phrase on its way: it comes in from its side and starts to circle the face */
 function sendIn(p) {
   const [x, y] = spawnPoint(p.def);
   p.x = x;
   p.y = y;
+  p.half = p.el.offsetWidth / 2 / unit();
+  p.angle = p.def.side === "left" ? Math.PI : 0;
+  p.turn = PHRASES.indexOf(p.def) % 4 < 2 ? -1 : 1;      /* some go over the head first, some under the chin */
+  p.circling = 0;                                        /* 0..1: how much of its circling speed it has */
   p.state = "incoming";
   p.el.style.visibility = "visible";
   p.el.tabIndex = 0;
@@ -1397,11 +1612,29 @@ function sendIn(p) {
   if (!usedHint) hint.style.display = "block";
 }
 
+/* the middle of the circle: the player's face, a little below the eyes */
+function orbitCentre() {
+  return face.locked
+    ? [lerp(0.5, face.x, 0.6), clamp(face.y + 0.1, 0.78, 0.9)]
+    : [0.5, 0.83];
+}
+
+/* where the phrase should be now, always whole inside the screen */
 function goal(p) {
-  const tx = 0.5 + p.def.off[0];
-  const ty = FACE_DEFAULT.y + 0.07 + p.def.off[1];
-  if (!face.locked) return [tx, ty];
-  return [lerp(tx, face.x + p.def.off[0], 0.6), lerp(ty, face.y + 0.07 + p.def.off[1], 0.6)];
+  const [cx, cy] = orbitCentre();
+  const side = Math.min(0.5, p.half + 0.01);
+  return [
+    clamp(cx + Math.cos(p.angle) * ORBIT_X, side, 1 - side),
+    clamp(cy + Math.sin(p.angle) * ORBIT_Y, ORBIT_TOP, ORBIT_BOTTOM)
+  ];
+}
+
+/* let go without a throw: it goes on from the nearest place on its circle */
+function letGo(p) {
+  const [cx, cy] = orbitCentre();
+  p.angle = Math.atan2((p.y - cy) / ORBIT_Y, (p.x - cx) / ORBIT_X);
+  p.circling = 0;
+  p.state = "returning";
 }
 
 /* =====================================================================
@@ -1417,7 +1650,7 @@ function frame(now) {
   const f = dt * 60;                      /* the tuning below is per 60 fps frame */
   const t = now / 1000;
 
-  if (stream) measureFace(now);
+  if (stream) { fitVideo(); measureFace(now); }
 
   if (startDelay > 0) {
     startDelay -= dt;
@@ -1427,9 +1660,18 @@ function frame(now) {
   for (const p of phrases) {
     if (p.state === "incoming") {
       const [gx, gy] = goal(p);
-      const k = 1 - Math.pow(1 - 0.03, f);
-      p.x = lerp(p.x, gx, k) + (Math.hypot(gx - p.x, gy - p.y) < 0.07 ? Math.sin(t * 4.2 + p.phase) * 0.0014 * f : 0);
-      p.y = lerp(p.y, gy, k) + (Math.hypot(gx - p.x, gy - p.y) < 0.07 ? Math.cos(t * 3.6 + p.phase) * 0.0014 * f : 0);
+      const dist = Math.hypot(gx - p.x, gy - p.y);
+      if (p.circling > 0 || dist < 0.05) {
+        p.circling = Math.min(1, p.circling + dt / 0.8);
+        if (!REDUCED_MOTION) p.angle += p.turn * p.circling * dt * Math.PI * 2 / LAP_SECONDS;
+        const k = 1 - Math.pow(1 - 0.16, f);
+        p.x = lerp(p.x, gx, k);
+        p.y = lerp(p.y, gy, k);
+      } else {
+        const k = Math.min(1, APPROACH_SPEED * f / dist);
+        p.x = lerp(p.x, gx, k);
+        p.y = lerp(p.y, gy, k);
+      }
       p.rot = lerp(p.rot, p.def.rot * Math.PI / 180, 1 - Math.pow(0.9, f));
       place(p, 1);
     } else if (p.state === "returning") {
@@ -1460,10 +1702,16 @@ function frame(now) {
     } else if (p.state === "positive") {
       p.progress = Math.min(1, p.progress + 0.04 * f);
       const s = 1 - Math.pow(1 - p.progress, 3);
-      p.x = p.def.final[0] / 100 + Math.cos(t * 1.8 + p.phase) * 0.0055;
-      p.y = p.def.final[1] / 100 * PH + Math.sin(t * 2.4 + p.phase) * 0.007;
+      p.x = p.rest[0] + Math.cos(t * 1.8 + p.phase) * 0.0055;
+      p.y = p.rest[1] + Math.sin(t * 2.4 + p.phase) * 0.007;
       p.rot = Math.sin(t * 1.5 + p.phase) * 0.035;
       place(p, 0.2 + 0.8 * s);
+
+      /* step back while the hurtful phrase passes over it */
+      const bad = phrases[active];
+      const near = bad && bad !== p && bad.state !== "waiting" && bad.state !== "positive" &&
+        Math.abs(bad.x - p.x) < 0.3 && Math.abs(bad.y - p.y) < 0.14;
+      p.el.style.opacity = near ? 0.25 : 1;
     }
   }
 }
@@ -1540,7 +1788,7 @@ function bindPhrase(p) {
       const speed = clamp(Math.max(Math.hypot(vx, vy), distance * 0.1), SPEED_MIN, SPEED_MAX);
       fling(p, dirX / m * speed, dirY / m * speed);
     } else {
-      p.state = "returning";
+      letGo(p);
     }
   };
 
@@ -1550,7 +1798,7 @@ function bindPhrase(p) {
     if (!down) return;
     down = false;
     el.classList.remove("dragging");
-    p.state = "returning";
+    letGo(p);
   });
 
   /* Keyboard: Enter / Space flings the phrase off its nearer side. */
@@ -1590,8 +1838,8 @@ function turnGood(p) {
   p.el.removeAttribute("role");
   p.el.removeAttribute("aria-label");
   p.el.tabIndex = -1;
-  p.x = p.def.final[0] / 100;
-  p.y = p.def.final[1] / 100 * PH;
+  p.rest = restPoint(p);                  /* measured again: the words changed */
+  [p.x, p.y] = p.rest;
   p.rot = 0;
   place(p, 0.2);
 
@@ -1937,14 +2185,7 @@ async function renderCard() {
   ctx.fillRect(0, 0, W, H);
 
   if (stream && camera.videoWidth) {
-    const vw = camera.videoWidth, vh = camera.videoHeight;
-    const k = Math.max(W / vw, H / vh);
-    const dw = vw * k, dh = vh * k;
-    ctx.save();
-    ctx.translate(W, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(camera, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    ctx.restore();
+    drawCameraOnCard(ctx, W, H);   /* as on screen */
   }
 
   /* top and bottom readability gradients */
@@ -2005,18 +2246,20 @@ async function renderCard() {
   ctx.fillText("מגיע לך להרגיש בטוח.", W / 2, H * .155);
 
   /* the seven phrases that give strength, floating type */
-  const fs = 5.9 * u;
+  const fs = 4.7 * u;
   ctx.font = `700 ${fs}px Yarden, Arial, sans-serif`;
   for (const p of PHRASES) {
     const lines = p.good.split("\n");
-    const x = p.final[0] / 100 * W;
-    const y = p.final[1] / 100 * H;
+    const half = Math.max(...lines.map(line => ctx.measureText(line).width)) / 2;
+    const x = p.side === "left" ? EDGE * W + half : W - EDGE * W - half;
+    const y = p.y / 100 * H;
 
     lines.forEach((line, i) => {
       const ly = y + (i - (lines.length - 1) / 2) * fs * 1.1;
-      ctx.shadowColor = "rgba(131,217,237,.8)";
-      ctx.shadowBlur = 22;
+      ctx.shadowColor = "rgba(8,11,53,.95)";
+      ctx.shadowBlur = 16;
       ctx.fillStyle = "#fff";
+      ctx.fillText(line, x, ly);
       ctx.fillText(line, x, ly);
     });
   }

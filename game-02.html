@@ -93,12 +93,26 @@ video {
   inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: cover;              /* box sized by fitVideo(): always full screen */
   transform: scaleX(-1);          /* mirror mode */
   display: none;
 }
 
 .poster.cam video { display: block; }
+
+/* the blurred continuation of the camera picture, behind the video */
+.camera-back {
+  position: absolute;
+  left: 0;
+  top: calc(-1 * var(--bleed, 0px));
+  width: 100%;
+  height: calc(100% + 2 * var(--bleed, 0px));
+  transform: scaleX(-1);
+  display: none;
+  visibility: hidden;
+}
+
+.poster.cam .camera-back { display: block; }
 
 .overlay {
   position: absolute;
@@ -211,8 +225,15 @@ h1 .l2 { color: var(--red); display: block; }
 /* ---------- rays (open on the player card) ---------- */
 
 .rays {
+  /* a square wider than the diagonal of the tallest phone: whatever way it
+     is turned, the rays run past every edge of the screen */
   position: absolute;
-  inset: -20%;
+  left: 50%;
+  top: 50%;
+  right: auto;
+  width: 260cqw;
+  height: 260cqw;
+  margin: -130cqw 0 0 -130cqw;
   z-index: 2;
   opacity: 0;
   pointer-events: none;
@@ -224,8 +245,8 @@ h1 .l2 { color: var(--red); display: block; }
     rgba(255,23,68,.58) 15deg 21deg,
     transparent 21deg 30deg
   );
-  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 20%, #000 44%);
-  mask-image: radial-gradient(circle at 50% 50%, transparent 0 20%, #000 44%);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 0 28cqw, #000 62cqw);
+  mask-image: radial-gradient(circle at 50% 50%, transparent 0 28cqw, #000 62cqw);
   animation: spin 50s linear infinite;
 }
 
@@ -558,7 +579,7 @@ h1 .l2 { color: var(--red); display: block; }
 
 @keyframes fall {
   from { transform: translate(0, -6cqw) rotate(0deg); }
-  to { transform: translate(var(--sway), 185cqw) rotate(var(--spin)); }
+  to { transform: translate(var(--sway), calc(185cqw + 2 * var(--bleed, 0px))) rotate(var(--spin)); }
 }
 
 /* ---------- HUD ---------- */
@@ -678,14 +699,15 @@ h1 .l2 { color: var(--red); display: block; }
 .screen.end {
   justify-content: space-between;
   padding: 4% 6% 4%;
+  /* light: the dark overlay already lies under the rays, so they show to the edges */
   background: linear-gradient(
     to bottom,
-    rgba(8,11,53,.94) 0%,
-    rgba(8,11,53,.6) 20%,
+    rgba(8,11,53,.35) 0%,
+    rgba(8,11,53,.25) 20%,
     transparent 31%,
     transparent 72%,
-    rgba(8,11,53,.9) 85%,
-    #080B35 100%
+    rgba(8,11,53,.4) 85%,
+    rgba(8,11,53,.4) 100%
   );
   pointer-events: none;
 }
@@ -778,6 +800,11 @@ h1 .l2 { color: var(--red); display: block; }
 
 .help-link:hover, .help-link:focus-visible { color: #FF1744; }
 
+/* small words stay readable over the rays */
+.end-sub, .save-note, .help-link, .end-score, .screen.end .brand {
+  text-shadow: 0 0 1cqw #080B35, 0 0 .5cqw #080B35, 0 0 2cqw #080B35;
+}
+
 .card-frame {
   position: absolute;
   inset: 1.6%;
@@ -824,6 +851,24 @@ h1 .l2 { color: var(--red); display: block; }
 }
 
 
+/* ---------- phones taller than 9:16 ----------
+   The layout keeps its 9:16 proportions; the camera and every full-screen
+   layer continue above and below it, up to the real edges of the screen. */
+@media (max-aspect-ratio: 9/16) {
+  html, body { background: #080B35; overflow: hidden; }   /* both: the body itself clips at the screen edges */
+  .poster { --bleed: max(0px, (100dvh - 177.778vw) / 2); overflow: visible; }
+  .overlay, .flash, .confetti, .screen {
+    top: calc(-1 * var(--bleed));
+    bottom: calc(-1 * var(--bleed));
+  }
+  .screen.end { padding-top: calc(4% + var(--bleed)); padding-bottom: calc(4% + var(--bleed)); }
+  .card-frame {
+    top: calc(1.6% - var(--bleed));
+    bottom: auto;
+    height: calc(96.8% + 2 * var(--bleed));
+  }
+}
+
 </style>
 </head>
 <body>
@@ -831,6 +876,7 @@ h1 .l2 { color: var(--red); display: block; }
 
 <main class="poster" id="poster">
 
+  <canvas class="camera-back" id="cameraBack" aria-hidden="true"></canvas>
   <video id="camera" autoplay playsinline muted></video>
 
   <div class="overlay"></div>
@@ -1128,19 +1174,150 @@ camera.playsInline = true;
 camera.setAttribute("playsinline", "");
 camera.setAttribute("webkit-playsinline", "");
 
+/* keep the camera box fitted whenever the picture or the screen changes size */
+camera.addEventListener("loadedmetadata", fitVideo);
+camera.addEventListener("resize", fitVideo);
+window.addEventListener("resize", fitVideo);
+
 /* Front camera first; the later tries only run if a device rejects the
    constraints themselves (never after a permission or hardware error). */
-/* The front camera at its own wide setting. Phones turn the frame upright
-   themselves; asking for a tall 720x1280 frame instead makes them crop a
-   narrow strip of the sensor, which looks zoomed in. resizeMode "none"
-   keeps Chrome from cropping and scaling the picture. */
+/* The front camera with no size asked for: a requested size makes phones
+   crop a small part of the sensor, which looks zoomed in. */
 const CAMERA_TRIES = [
-  { video: { facingMode: "user", width: { ideal: 1280 }, height: { ideal: 720 }, resizeMode: "none" }, audio: false },
   { video: { facingMode: "user" }, audio: false },
   { video: true, audio: false }
 ];
 
 const RETRY_WITH_NEXT = ["OverconstrainedError", "ConstraintNotSatisfiedError", "TypeError", "NotFoundError", "DevicesNotFoundError"];
+
+/* On a phone the picture is drawn a little smaller than "cover", so the face
+   takes less of the screen. What is missing above and below is filled by a
+   soft, blurred continuation of the same picture. 1 = plain cover. */
+const PHONE_ZOOM = 0.78;
+
+function pictureZoom() {
+  return window.matchMedia("(pointer: coarse) and (orientation: portrait)").matches ? PHONE_ZOOM : 1;
+}
+
+/* The picture always reaches both sides; it is never narrower than the screen. */
+function videoScale(pw, ph, vw, vh) {
+  return Math.max(Math.max(pw / vw, ph / vh) * pictureZoom(), pw / vw);
+}
+
+const FEATHER = 0.1;             /* soft top and bottom edge, part of the picture height */
+
+/* the continuation: the picture with its reflection above and below it, very small */
+const cameraBack = document.getElementById("cameraBack");
+
+function paintBack() {
+  if (!stream || !camera.videoWidth || camera.readyState < 2 || document.hidden) return;
+  const vw = camera.videoWidth, vh = camera.videoHeight;
+  const pw = poster.clientWidth, ph = poster.clientHeight + 2 * bleed();
+  const k = videoScale(pw, ph, vw, vh);
+  if (vh * k >= ph - 1) return;                      /* the picture covers everything */
+
+  const w = 36, h = Math.round(w * ph / pw), f = w / pw;
+  if (cameraBack.width !== w || cameraBack.height !== h) { cameraBack.width = w; cameraBack.height = h; }
+
+  const c = cameraBack.getContext("2d");
+  const dw = vw * k * f, dh = vh * k * f, x = (w - dw) / 2, y = (h - dh) / 2;
+  c.drawImage(camera, x, y, dw, dh);
+  [y, y + dh].forEach(edge => {
+    c.save();
+    c.translate(0, 2 * edge);
+    c.scale(1, -1);
+    c.beginPath();
+    if (edge === y) c.rect(0, y, w, y + 1); else c.rect(0, y, w, dh);
+    c.clip();
+    c.drawImage(camera, x, y, dw, dh);
+    c.restore();
+  });
+}
+
+setInterval(paintBack, 90);
+
+/* the saved card: the same picture, continuation and soft edges */
+function drawCameraOnCard(ctx, W, H) {
+  const vw = camera.videoWidth, vh = camera.videoHeight;
+  const full = H + 2 * bleed() * W / poster.clientWidth;      /* the whole screen, in card pixels */
+  const k = videoScale(W, full, vw, vh);
+  const dw = vw * k, dh = vh * k;
+
+  ctx.save();
+  ctx.translate(W, 0);
+  ctx.scale(-1, 1);
+
+  if (dh >= full - 1) {
+    ctx.drawImage(camera, (W - dw) / 2, (H - dh) / 2, dw, dh);
+  } else {
+    paintBack();
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(cameraBack, 0, (H - full) / 2, W, full);
+
+    const soft = document.createElement("canvas");
+    soft.width = W;
+    soft.height = Math.round(dh);
+    const sc = soft.getContext("2d");
+    sc.drawImage(camera, (W - dw) / 2, 0, dw, dh);
+    const edge = sc.createLinearGradient(0, 0, 0, dh);
+    edge.addColorStop(0, "rgba(0,0,0,0)");
+    edge.addColorStop(FEATHER, "#000");
+    edge.addColorStop(1 - FEATHER, "#000");
+    edge.addColorStop(1, "rgba(0,0,0,0)");
+    sc.globalCompositeOperation = "destination-in";
+    sc.fillStyle = edge;
+    sc.fillRect(0, 0, W, dh);
+    ctx.drawImage(soft, 0, (H - dh) / 2);
+  }
+
+  ctx.restore();
+}
+
+/* On a phone taller than 9:16: how far the screen goes on above the poster
+   (and the same below it), in px. 0 on a computer. */
+function bleed() {
+  if (!window.matchMedia("(max-aspect-ratio: 9/16)").matches) return 0;
+  return Math.max(0, (document.body.clientHeight - poster.clientHeight) / 2);
+}
+
+/* Size and centre the video element with the same scale. */
+function fitVideo() {
+  const vw = camera.videoWidth, vh = camera.videoHeight;
+  if (!vw || !vh) return;
+  const pw = poster.clientWidth, ph = poster.clientHeight;
+  const key = vw + "x" + vh + "@" + pw + "x" + ph + "+" + bleed();
+  if (key === fitVideo.key) return;
+  fitVideo.key = key;
+
+  const k = videoScale(pw, ph + 2 * bleed(), vw, vh);
+  const dw = vw * k, dh = vh * k;
+  camera.style.width = dw + "px";
+  camera.style.height = dh + "px";
+  camera.style.left = (pw - dw) / 2 + "px";
+  camera.style.top = (ph - dh) / 2 + "px";
+  camera.style.right = "auto";      /* right-to-left page: left/top must win */
+  camera.style.bottom = "auto";
+
+  const small = dh < ph + 2 * bleed() - 1;
+  const mask = small
+    ? `linear-gradient(to bottom, transparent 0%, #000 ${FEATHER * 100}%, #000 ${100 - FEATHER * 100}%, transparent 100%)`
+    : "none";
+  camera.style.webkitMaskImage = mask;
+  camera.style.maskImage = mask;
+  cameraBack.style.visibility = small ? "visible" : "hidden";
+}
+
+/* Some phones open the front camera zoomed in; set it to its widest. */
+async function widestZoom(media) {
+  try {
+    const track = media.getVideoTracks()[0];
+    const caps = track && track.getCapabilities ? track.getCapabilities() : null;
+    if (caps && caps.zoom && typeof caps.zoom.min === "number") {
+      await track.applyConstraints({ advanced: [{ zoom: caps.zoom.min }] });
+    }
+  } catch (error) { /* zoom cannot be set here: keep the camera as it is */ }
+}
 
 /* Must be called from a click: browsers only show the permission prompt
    (and iOS Safari only starts the stream) after a user gesture. */
@@ -1159,6 +1336,7 @@ async function openCamera() {
   for (const constraints of CAMERA_TRIES) {
     try {
       result = await navigator.mediaDevices.getUserMedia(constraints);
+      await widestZoom(result);
       break;
     } catch (error) {
       lastError = error;
@@ -1377,12 +1555,12 @@ function prepareTracker() {
   })();
 }
 
-/* The video is cover-fitted and mirrored (see the CSS): same maths here.
+/* The video is fitted by videoScale() and mirrored (see the CSS): same maths here.
    Returns poster-width units. */
 function videoToPoster(p) {
   const vw = camera.videoWidth, vh = camera.videoHeight;
   const pw = poster.clientWidth, ph = poster.clientHeight;
-  const k = Math.max(pw / vw, ph / vh);
+  const k = videoScale(pw, ph + 2 * bleed(), vw, vh);
   const ox = (pw - vw * k) / 2, oy = (ph - vh * k) / 2;
 
   return { x: (pw - (ox + p.x * vw * k)) / pw, y: (oy + p.y * vh * k) / pw };
@@ -1550,7 +1728,7 @@ function frame(now) {
   const t = now / 1000;
   clock += dt;
 
-  if (stream) measureFace(now);
+  if (stream) { fitVideo(); measureFace(now); }
 
   /* no camera, or no face found: the figures stand around the middle */
   if (!stream || !face.locked) {
@@ -2129,14 +2307,7 @@ async function renderCard() {
   ctx.fillRect(0, 0, W, H);
 
   if (stream && camera.videoWidth) {
-    const vw = camera.videoWidth, vh = camera.videoHeight;
-    const k = Math.max(W / vw, H / vh);
-    const dw = vw * k, dh = vh * k;
-    ctx.save();
-    ctx.translate(W, 0);
-    ctx.scale(-1, 1);
-    ctx.drawImage(camera, (W - dw) / 2, (H - dh) / 2, dw, dh);
-    ctx.restore();
+    drawCameraOnCard(ctx, W, H);   /* as on screen */
   }
 
   /* top and bottom readability gradients */
