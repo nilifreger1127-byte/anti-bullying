@@ -1,6 +1,15 @@
 <!DOCTYPE html>
 <html lang="he" dir="rtl">
 <head>
+<script>
+/* Opened directly, refreshed, or restored by the phone: go to the home page.
+   Only the site's own links (they end with #go) open this page. */
+if (location.hash !== "#go") {
+  location.replace("index.html");
+} else {
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (error) {}
+}
+</script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
 <title>תעיף את הרעש, תשאיר את הכוח</title>
@@ -132,7 +141,7 @@ video {
 
 .header {
   position: absolute;
-  top: 4%;
+  top: 6.3%;
   width: 100%;
   padding: 0 6%;
   text-align: center;
@@ -143,7 +152,7 @@ video {
 h1 {
   font-size: 12cqw;
   line-height: .98;
-  margin: 3.4% 0 3%;
+  margin: 3.4% 0 1.6%;
   paint-order: stroke fill;
   -webkit-text-stroke: 1.5cqw var(--navy);
   text-shadow: 0 .8cqw 0 var(--navy);
@@ -159,35 +168,35 @@ h1 .l2 { color: var(--red); display: block; }
 
 .mini {
   position: absolute;
-  top: 2.6%;
+  top: 1.7%;
   z-index: 15;
-  border: 2px solid white;
+  width: 10.4cqw;
+  height: 10.4cqw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
   background: rgba(8,11,53,.72);
   color: white;
-  font-size: 2.8cqw;
-  font-weight: 400;
-  padding: 5px 11px;
-  clip-path: polygon(
-    0 0, 90% 0, 100% 25%,
-    100% 100%, 10% 100%, 0 75%
-  );
+  clip-path: polygon(0 0, 82% 0, 100% 18%, 100% 100%, 18% 100%, 0 82%);
 }
 
-#miniRestart { right: 19.5%; }
+.ico { width: 6.2cqw; height: 6.2cqw; fill: currentColor; flex: none; }
+
+/* the camera button shows what a press will do */
+.cam-on { display: block; }
+.cam-off { display: none; }
+.poster.cam .cam-on { display: none; }
+.poster.cam .cam-off { display: block; }
+
+#miniRestart { right: 15.4%; }
 
 /* back to the opening page, to choose another game; above every screen */
-#homeButton {
-  right: 3%;
-  z-index: 25;
-  display: inline-flex;
-  align-items: center;
-  gap: 1cqw;
-  text-decoration: none;
-  font-family: 'Yarden', Arial, sans-serif;
-  line-height: normal;
-}
+#homeButton { right: 3%; z-index: 25; }
 
-#homeButton:hover, #homeButton:focus-visible { background: #FFFFFF; color: #080B35; }
+.mini:focus-visible { background: #FFFFFF; color: #080B35; }
+@media (hover: hover) { .mini:hover { background: #FFFFFF; color: #080B35; } }
 #miniCamera { left: 3%; }
 
 .cam-msg {
@@ -509,14 +518,14 @@ h1 .l2 { color: var(--red); display: block; }
 }
 
 .score {
-  font-size: 19cqw;
+  font-size: 14.5cqw;
   color: var(--cyan);
   line-height: 1;
   direction: ltr;
 }
 
 .score-label {
-  font-size: 3.6cqw;
+  font-size: 3.2cqw;
   margin-top: 5px;
 }
 
@@ -524,7 +533,7 @@ h1 .l2 { color: var(--red); display: block; }
   display: flex;
   direction: rtl;               /* fills from the right, like the reading direction */
   gap: 6px;
-  margin: 6% auto 3%;
+  margin: 4% auto 3%;
 }
 
 .segment {
@@ -543,13 +552,6 @@ h1 .l2 { color: var(--red); display: block; }
 .counter {
   font-size: 3.5cqw;
   direction: ltr;
-}
-
-.brand {
-  margin-top: 6%;
-  font-family: 'Aduma', Arial, sans-serif;
-  font-weight: 900;
-  font-size: 4.6cqw;
 }
 
 /* ---------- screens ---------- */
@@ -583,7 +585,7 @@ h1 .l2 { color: var(--red); display: block; }
 }
 
 .action {
-  border: 2px solid white;
+  border: 0;
   background: var(--blue);
   color: white;
   font-weight: 400;
@@ -598,8 +600,18 @@ h1 .l2 { color: var(--red); display: block; }
 
 .action:disabled { opacity: .6; }
 
+/* a button that is only an icon */
+.action.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+#startButton { width: 25cqw; height: 17cqw; padding: 0; }
+#startButton .ico { width: 10cqw; height: 10cqw; }
+#saveButton { display: inline-flex; align-items: center; justify-content: center; gap: 2cqw; }
+
 .secondary {
-  background: transparent;
+  background: rgba(131,217,237,.16);
   font-size: 3.7cqw;
 }
 
@@ -665,7 +677,7 @@ h1 .l2 { color: var(--red); display: block; }
 }
 
 .end-score .score {
-  font-size: 7cqw;
+  font-size: 5.8cqw;
   display: inline-block;
   vertical-align: middle;
   margin-inline-start: 6px;
@@ -692,10 +704,11 @@ h1 .l2 { color: var(--red); display: block; }
   color: var(--cyan);
 }
 
-.end-bottom .brand { margin-top: 1.5cqw; font-size: 4.4cqw; }
-
 /* the end-screen home button is a link dressed as a button */
-#endHome { display: inline-block; text-decoration: none; pointer-events: auto; }
+.end-bottom #endHome { pointer-events: auto; }
+.end-bottom .end-buttons .action { height: 12cqw; padding: 0 5.4cqw; margin: 1cqw; font-size: 4.6cqw; }
+.end-bottom .end-buttons .icon { width: 14cqw; padding: 0; background: rgba(8,11,53,.72); }
+.end-bottom .end-buttons .ico { width: 6.4cqw; height: 6.4cqw; }
 .screen.end a { pointer-events: auto; }
 
 /* the way to the help page: who can help, and how to reach them */
@@ -715,7 +728,7 @@ h1 .l2 { color: var(--red); display: block; }
 .help-link:hover, .help-link:focus-visible { color: #FF1744; }
 
 /* small words stay readable over the rays */
-.end-sub, .save-note, .help-link, .end-score, .screen.end .brand {
+.end-sub, .save-note, .help-link, .end-score {
   text-shadow: 0 0 1cqw #080B35, 0 0 .5cqw #080B35, 0 0 2cqw #080B35;
 }
 
@@ -789,10 +802,13 @@ h1 .l2 { color: var(--red); display: block; }
   </header>
 
   <a class="mini" id="homeButton" href="index.html" aria-label="חזרה למסך הבית">
-    <span aria-hidden="true">→</span> בית
+    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 1.8 11.7h2.9v9.1h5.1v-6h4.4v6h5.1v-9.1h2.9z"/></svg>
   </a>
-  <button class="mini" id="miniRestart">התחלה מחדש</button>
-  <button class="mini" id="miniCamera">כיבוי מצלמה</button>
+  <button class="mini" id="miniRestart" aria-label="התחלה מחדש" title="התחלה מחדש"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.7"><path d="M4.6 10.9A7.5 7.5 0 0 1 17.6 7"/><path d="M19.4 13.1A7.5 7.5 0 0 1 6.4 17"/></g><path d="M21.2 2.9v7.5h-7.5zM2.8 21.1v-7.5h7.5z"/></svg></button>
+  <button class="mini" id="miniCamera" aria-label="כיבוי מצלמה" title="כיבוי מצלמה">
+    <svg class="ico cam-off" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M8.7 3.6 7 6H4.6A2.8 2.8 0 0 0 1.8 8.8v8.8a2.8 2.8 0 0 0 2.8 2.8h14.8a2.8 2.8 0 0 0 2.8-2.8V8.8A2.8 2.8 0 0 0 19.4 6H17l-1.7-2.4zM12 7.9a5.1 5.1 0 1 0 0 10.2 5.1 5.1 0 0 0 0-10.2z"/><circle cx="12" cy="13" r="2.9"/><path d="M3.2 2.4 21.6 20.8" fill="none" stroke="#080B35" stroke-width="5.4"/><path d="M3.2 2.4 21.6 20.8" fill="none" stroke="currentColor" stroke-width="2.3"/></svg>
+    <svg class="ico cam-on" viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M8.7 3.6 7 6H4.6A2.8 2.8 0 0 0 1.8 8.8v8.8a2.8 2.8 0 0 0 2.8 2.8h14.8a2.8 2.8 0 0 0 2.8-2.8V8.8A2.8 2.8 0 0 0 19.4 6H17l-1.7-2.4zM12 7.9a5.1 5.1 0 1 0 0 10.2 5.1 5.1 0 0 0 0-10.2z"/><circle cx="12" cy="13" r="2.9"/></svg>
+  </button>
 
   <div class="cam-msg" id="camMsg" role="alert">
     <span id="camMsgText"></span>
@@ -835,9 +851,6 @@ h1 .l2 { color: var(--red); display: block; }
 
     <div class="counter" id="counter">0 / 7</div>
 
-    <div class="brand">
-      אף ילד לא נשאר לבד
-    </div>
 
   </footer>
 
@@ -857,9 +870,7 @@ h1 .l2 { color: var(--red); display: block; }
       כדי שיישאר רק הכוח.
     </p>
 
-    <button class="action" id="startButton">
-      בואו נתחיל
-    </button>
+    <button class="action icon" id="startButton" aria-label="בואו נתחיל" title="בואו נתחיל"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.2v17.6L21 12z"/></svg></button>
 
     <button class="action secondary" id="demoButton">
       התחלה ללא מצלמה
@@ -893,26 +904,17 @@ h1 .l2 { color: var(--red); display: block; }
       <div class="end-score">נקודות <span class="score">700</span></div>
 
       <div class="end-buttons">
-        <button class="action" id="saveButton">
-          שמירת הכרטיס שלי
-        </button>
+        <button class="action" id="saveButton"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M10.4 2.8h3.2v8.6h4.6L12 17.7l-6.2-6.3h4.6zM3.6 18.9h16.8v2.7H3.6z"/></svg><span>שמירה</span></button>
 
-        <button class="action secondary" id="restartButton">
-          התחלה מחדש
-        </button>
+        <button class="action secondary icon" id="restartButton" aria-label="התחלה מחדש" title="התחלה מחדש"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2.7"><path d="M4.6 10.9A7.5 7.5 0 0 1 17.6 7"/><path d="M19.4 13.1A7.5 7.5 0 0 1 6.4 17"/></g><path d="M21.2 2.9v7.5h-7.5zM2.8 21.1v-7.5h7.5z"/></svg></button>
 
-        <a class="action secondary" id="endHome" href="index.html">
-          מסך הבית
-        </a>
+        <a class="action secondary icon" id="endHome" aria-label="מסך הבית" title="מסך הבית" href="index.html"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.6 1.8 11.7h2.9v9.1h5.1v-6h4.4v6h5.1v-9.1h2.9z"/></svg></a>
       </div>
 
-      <a class="help-link" href="help.html">צריכים עזרה? לאן אפשר לפנות ←</a>
+      <a class="help-link" href="help.html?v=12302134#go">צריכים עזרה? לאן אפשר לפנות ←</a>
 
       <div class="save-note" id="saveNote" role="status"></div>
 
-      <div class="brand">
-        אף ילד לא נשאר לבד
-      </div>
     </div>
 
   </section>
@@ -1255,7 +1257,9 @@ function stopCamera() {
    Camera off -> dark-blue background, button offers to turn it on. */
 function syncCameraUI() {
   poster.classList.toggle("cam", !!stream);
-  miniCamera.textContent = stream ? "כיבוי מצלמה" : "הפעלת מצלמה";
+  const label = stream ? "כיבוי מצלמה" : "הפעלת מצלמה";       /* the icon itself follows the .cam class */
+  miniCamera.setAttribute("aria-label", label);
+  miniCamera.title = label;
 }
 
 /* ---------- explaining why the camera did not open ---------- */
@@ -1299,7 +1303,7 @@ function cameraErrorText(error) {
     if (inFrame()) {
       return "הכרזה פתוחה בתוך חלון מוטמע שחוסם את המצלמה. פתחו אותה ישירות בדפדפן, בכתובת HTTPS.";
     }
-    return "ההרשאה למצלמה נדחתה. אפשרו מצלמה לאתר בהגדרות הדפדפן ולחצו שוב על הפעלת מצלמה.";
+    return "ההרשאה למצלמה נדחתה. אפשרו מצלמה לאתר בהגדרות הדפדפן ולחצו שוב על סמל המצלמה.";
   }
 
   if (name === "NotSupportedError") {
@@ -1545,7 +1549,7 @@ const APPROACH_SPEED = 0.0036;
 /* Then it circles the face until it is flung. It never crosses the middle. */
 const LAP_SECONDS = 7;
 const ORBIT_X = 0.36, ORBIT_Y = 0.36;      /* the ellipse, in poster widths */
-const ORBIT_TOP = 0.48, ORBIT_BOTTOM = 1.13;     /* between the title and the score */
+const ORBIT_TOP = 0.585, ORBIT_BOTTOM = 1.13;     /* between the title and the score */
 const EDGE = 0.045;              /* the free space between the words and the edge */
 
 function spawnPoint(def) {
@@ -2105,7 +2109,7 @@ function showHelpCountdown() {
   $("saveNote").textContent = "ממשיכים לדף העזרה בעוד " + helpLeft + "…";
 }
 
-const HELP_PAGE = "help.html";
+const HELP_PAGE = "help.html?v=12302134#go";
 
 $("saveButton").onclick = async function () {
   const note = $("saveNote");
@@ -2265,7 +2269,7 @@ async function renderCard() {
   }
   ctx.shadowBlur = 0;
 
-  /* full progress meter, score and brand */
+  /* full progress meter, and score */
   const n = PHRASES.length;
   for (let i = 0; i < n; i++) {
     const bw = W * .8 / n - 8;
@@ -2275,22 +2279,19 @@ async function renderCard() {
     ctx.shadowBlur = 22;
     ctx.fillStyle = "#83D9ED";
     ctx.transform(1, 0, -0.32, 1, 0, 0);
-    ctx.fillRect(bx + H * .84 * 0.32, H * .835, bw, 26);
+    ctx.fillRect(bx + H * .873 * 0.32, H * .868, bw, 26);
     ctx.restore();
   }
 
-  ctx.font = `900 ${7 * u}px Aduma, Arial, sans-serif`;
+  ctx.font = `900 ${5.8 * u}px Aduma, Arial, sans-serif`;
   ctx.fillStyle = "#83D9ED";
   ctx.direction = "ltr";
-  ctx.fillText(String(n * POINTS_PER_PHRASE), W / 2, H * .885);
+  ctx.fillText(String(n * POINTS_PER_PHRASE), W / 2, H * .914);
   ctx.direction = "rtl";
 
-  ctx.font = `400 ${3.6 * u}px Yarden, Arial, sans-serif`;
+  ctx.font = `400 ${3.2 * u}px Yarden, Arial, sans-serif`;
   ctx.fillStyle = "#fff";
-  ctx.fillText("נקודות", W / 2, H * .915);
-
-  ctx.font = `900 ${4.6 * u}px Aduma, Arial, sans-serif`;
-  ctx.fillText("אף ילד לא נשאר לבד", W / 2, H * .955);
+  ctx.fillText("נקודות", W / 2, H * .94);
 
   /* card frame */
   ctx.strokeStyle = "rgba(131,217,237,.85)";
